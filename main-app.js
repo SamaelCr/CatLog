@@ -176,11 +176,12 @@ function renderTree() {
             } else {
                 div.innerHTML = `
                     <div class="flex items-center gap-2 hover:bg-gray-200 dark:hover:bg-zinc-800 rounded px-2 py-0.5 transition-colors cursor-pointer folder-row">
+                        <i class="fas fa-chevron-down text-[10px] text-gray-500 dark:text-zinc-500 transition-transform duration-200 fold-icon w-4 text-center"></i>
                         <input type="checkbox" checked data-path="${fullPath}" data-type="directory" class="accent-blue-600 dark:accent-blue-500 w-4 h-4 cursor-pointer">
                         <i class="fas fa-folder text-blue-600 dark:text-blue-500"></i>
-                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate">${key}</span>
+                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate select-none">${key}</span>
                     </div>
-                    <div class="folder-content"></div>
+                    <div class="folder-content transition-all duration-200"></div>
                 `;
                 parentEl.appendChild(div);
                 walk(nodeObj, div.querySelector('.folder-content'), fullPath, depth + 1);
@@ -206,6 +207,39 @@ document.getElementById('fileTree').addEventListener('change', (e) => {
     }
 
     updateTally();
+});
+
+// --- MANEJO DE COLAPSADO / EXPANDIDO INDIVIDUAL ---
+document.getElementById('fileTree').addEventListener('click', (e) => {
+    const folderRow = e.target.closest('.folder-row');
+    if (!folderRow) return;
+
+    if (e.target.type === 'checkbox') return;
+
+    const folderNode = folderRow.parentNode;
+    const contentContainer = folderNode.querySelector('.folder-content');
+    const foldIcon = folderRow.querySelector('.fold-icon');
+
+    if (contentContainer) {
+        const isCollapsed = contentContainer.classList.toggle('hidden');
+
+        if (isCollapsed) {
+            foldIcon.classList.add('-rotate-90');
+        } else {
+            foldIcon.classList.remove('-rotate-90');
+        }
+    }
+});
+
+// --- MANEJO DE EXPANDIR / CONTRAER TODO ---
+document.getElementById('expandAllBtn').addEventListener('click', () => {
+    document.querySelectorAll('.folder-content').forEach(el => el.classList.remove('hidden'));
+    document.querySelectorAll('.fold-icon').forEach(el => el.classList.remove('-rotate-90'));
+});
+
+document.getElementById('collapseAllBtn').addEventListener('click', () => {
+    document.querySelectorAll('.folder-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.fold-icon').forEach(el => el.classList.add('-rotate-90'));
 });
 
 // --- ESTADÍSTICAS (TALLY) ---
@@ -258,20 +292,72 @@ document.getElementById('selectAllFilters').addEventListener('click', () => {
     updateTally();
 });
 
-// Búsqueda en tiempo real
+// Búsqueda en tiempo real (Búsqueda Inteligente por Subcadenas)
+// Modificación Atómica: Reemplazo del fuzzy disperso por subcadenas requeridas
 document.getElementById('filterInput').addEventListener('input', (e) => {
-    const val = e.target.value.toLowerCase();
-    document.querySelectorAll('.file-cb').forEach(cb => {
-        const row = cb.closest('.tree-node');
-        if (cb.dataset.path.toLowerCase().includes(val)) {
-            row.style.display = 'block';
-        } else {
-            row.style.display = 'none';
+    const query = e.target.value.trim();
+    const treeRoot = document.getElementById('fileTree');
+
+    if (!query) {
+        treeRoot.querySelectorAll('.tree-node').forEach(node => {
+            node.style.display = '';
+        });
+        return;
+    }
+
+    // Nueva función: Exige que el bloque literal buscado exista en la ruta.
+    // Al separar por espacios, "app_ loc" encontrará "app_localizations.dart"
+    function isSmartMatch(text, q) {
+        if (!text) return false;
+        const t = text.toLowerCase();
+        const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+        // Cada término/palabra introducida debe estar en el nombre de la ruta de manera intacta
+        return terms.every(term => t.includes(term));
+    }
+
+    function filterNode(container) {
+        let hasVisible = false;
+        const nodes = Array.from(container.children).filter(el => el.classList.contains('tree-node'));
+
+        for (let node of nodes) {
+            const cb = node.querySelector('input[type="checkbox"]');
+            const isFolder = node.querySelector('.folder-content') !== null;
+            const path = cb ? cb.dataset.path : "";
+
+            const matches = isSmartMatch(path, query);
+            let childMatches = false;
+
+            if (isFolder) {
+                const contentContainer = node.querySelector('.folder-content');
+                childMatches = filterNode(contentContainer);
+
+                if (matches || childMatches) {
+                    node.style.display = '';
+                    hasVisible = true;
+
+                    // Solo si hay búsqueda, auto-expandimos la carpeta
+                    contentContainer.classList.remove('hidden');
+                    const icon = node.querySelector('.fold-icon');
+                    if (icon) icon.classList.remove('-rotate-90');
+                } else {
+                    node.style.display = 'none';
+                }
+            } else {
+                if (matches) {
+                    node.style.display = '';
+                    hasVisible = true;
+                } else {
+                    node.style.display = 'none';
+                }
+            }
         }
-    });
+        return hasVisible;
+    }
+
+    filterNode(treeRoot);
 });
 
-// --- DESCARGAR SOLO MAPEO (NUEVA FUNCIÓN) ---
+// --- DESCARGAR SOLO MAPEO ---
 function downloadFile(filename, content) {
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -289,7 +375,6 @@ document.getElementById('downloadMapBtn').addEventListener('click', () => {
     const treeString = buildAsciiTree(selectedPaths);
     downloadFile('estructura_proyecto.txt', treeString);
 });
-
 
 // --- COMBINACIÓN Y PROCESAMIENTO FINAL ---
 document.getElementById('combineBtn').addEventListener('click', async () => {

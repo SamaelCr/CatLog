@@ -109,12 +109,24 @@
 
             <!-- Árbol de Archivos -->
             <div class="relative">
-                <div class="mb-4">
+                <!-- Modificación atómica: Input de búsqueda + Botones de Expandir/Contraer -->
+                <div class="mb-4 flex flex-col md:flex-row gap-3">
                     <input type="text" id="filterInput" placeholder="Buscar archivo o carpeta por nombre..."
-                        class="w-full bg-gray-50 dark:bg-black text-gray-900 dark:text-white border border-gray-300 dark:border-zinc-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-solanapurple transition-colors text-sm font-mono placeholder-gray-400 dark:placeholder-zinc-600">
+                        class="flex-grow bg-gray-50 dark:bg-black text-gray-900 dark:text-white border border-gray-300 dark:border-zinc-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-solanapurple transition-colors text-sm font-mono placeholder-gray-400 dark:placeholder-zinc-600">
+
+                    <div class="flex gap-2 shrink-0">
+                        <button id="expandAllBtn"
+                            class="flex-1 md:flex-none bg-white dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-300 px-4 py-2 rounded-xl text-xs font-bold transition-colors border border-gray-300 dark:border-zinc-700 flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fas fa-expand-arrows-alt"></i> Expandir todo
+                        </button>
+                        <button id="collapseAllBtn"
+                            class="flex-1 md:flex-none bg-white dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-300 px-4 py-2 rounded-xl text-xs font-bold transition-colors border border-gray-300 dark:border-zinc-700 flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fas fa-compress-arrows-alt"></i> Contraer todo
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Árbol con tamaño máximo controlado (no gigante) -->
+                <!-- Árbol con tamaño máximo controlado -->
                 <div id="fileTree"
                     class="fileTree custom-scrollbar max-h-[50vh] overflow-y-auto p-4 font-mono text-sm bg-gray-50 dark:bg-black border border-gray-300 dark:border-zinc-700 rounded-xl transition-colors duration-300">
                     <div class="text-center py-16 text-gray-400 dark:text-zinc-600">
@@ -181,7 +193,7 @@
             </div>
         </div>
 
-        <!-- Output Area (Esta es la caja grande de resultados) -->
+        <!-- Output Area -->
         <div id="outputSection" class="hidden mt-8 space-y-4 animate__animated animate__fadeInUp">
             <div
                 class="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-800 p-4 rounded-2xl shadow-lg transition-colors duration-300 gap-4">
@@ -199,7 +211,6 @@
                 </div>
             </div>
 
-            <!-- Caja grande de texto -->
             <textarea id="combinedOutput" readonly
                 class="w-full h-[500px] bg-gray-50 dark:bg-[#09090b] border border-gray-300 dark:border-zinc-800 rounded-2xl p-6 font-mono text-sm text-gray-900 dark:text-solanagreen outline-none custom-scrollbar shadow-inner transition-colors duration-300"></textarea>
         </div>
