@@ -1,0 +1,94 @@
+/* --- Árbol Jerárquico Visual --- */
+.tree-indent {
+    padding-left: 1.5rem;
+}
+
+.tree-line {
+    position: relative;
+}
+
+.tree-line::before {
+    content: "";
+    position: absolute;
+    left: -1rem;
+    top: 0.85rem;
+    width: 0.75rem;
+    height: 2px;
+    background: #cbd5e1;
+}
+
+html.dark .tree-line::before {
+    background: #3f3f46;
+}
+
+.tree-line::after {
+    content: "";
+    position: absolute;
+    left: -1rem;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background: #cbd5e1;
+}
+
+html.dark .tree-line::after {
+    background: #3f3f46;
+}
+
+.tree-last::after {
+    height: 0.85rem;
+}
+
+/* --- Filtros Rápidos --- */
+.quick-filter-btn {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.2s;
+    color: #4b5563;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+    cursor: pointer;
+}
+
+html.dark .quick-filter-btn {
+    background: #18181b;
+    border-color: #3f3f46;
+    color: #a1a1aa;
+}
+
+.quick-filter-btn:hover {
+    border-color: #9945FF;
+    color: #9945FF;
+}
+
+html.dark .quick-filter-btn:hover {
+    border-color: #14F195;
+    color: #14F195;
+    background: rgba(20, 241, 149, 0.05);
+}
+
+/* --- Scrollbars Personalizados --- */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+html.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #3f3f46;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #9945FF;
+}

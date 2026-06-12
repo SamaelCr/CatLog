@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Source-to-Prompt Ultra (Secure & Multi-browser)</title>
+
+    <!-- Tailwind CSS v3 (Soluciona el modo oscuro y colores faltantes) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        solanagreen: '#14F195',
+                        solanapurple: '#9945FF',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/tippy.js@6/themes/light-border.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="bg-gray-100 dark:bg-zinc-950 text-gray-900 dark:text-zinc-100 p-4 md:p-8 transition-colors duration-300">
+
+    <!-- Botón de Modo Oscuro Flotante -->
+    <button
+        class="fixed top-4 left-4 z-[1000] w-12 h-12 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl flex items-center justify-center shadow-lg transition-all hover:scale-105"
+        id="darkModeToggle" data-tippy-content="Alternar modo oscuro/claro">
+        <i class="fas fa-moon text-indigo-500 dark:text-yellow-400 text-xl" id="themeIcon"></i>
+    </button>
+
+    <!-- HUD Estadísticas Flotante -->
+    <div
+        class="fixed top-4 right-4 z-[1000] bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-gray-200 dark:border-solanapurple p-3 rounded-xl shadow-xl flex flex-col text-right transition-colors duration-300">
+        <div data-tippy-content="Tamaño total de los archivos seleccionados.">
+            <span class="text-gray-500 dark:text-zinc-400 font-bold text-xs uppercase tracking-wider">Total size:</span>
+            <span id="totalSizeDisplay" class="font-mono text-sm ml-2 font-bold">0 KB</span>
+        </div>
+        <div data-tippy-content="Total de líneas de código detectadas.">
+            <span class="text-gray-500 dark:text-zinc-400 font-bold text-xs uppercase tracking-wider">Total
+                lines:</span>
+            <span id="totalLinesDisplay" class="font-mono text-sm ml-2 font-bold">0</span>
+        </div>
+        <div id="tallyWarning"
+            class="font-bold mt-1 text-[10px] uppercase text-red-600 dark:text-red-400 tracking-tighter"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto mt-12 md:mt-0">
+        <!-- Encabezado -->
+        <header class="mb-8 animate__animated animate__fadeInDown">
+            <h1 class="text-3xl md:text-4xl font-extrabold flex items-center gap-3">
+                <i class="fas fa-terminal text-solanapurple"></i>
+                Source to Prompt <span class="text-solanagreen">Ultra</span>
+            </h1>
+            <p class="text-gray-600 dark:text-zinc-400 mt-2 font-medium">Compatible con Solana (Rust), Next.js, Flutter
+                y
+                cualquier navegador.</p>
+        </header>
+
+        <div
+            class="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl shadow-xl p-6 space-y-6 transition-colors duration-300">
+
+            <!-- Selección de Folder -->
+            <div class="flex flex-wrap items-center gap-4 border-b border-gray-200 dark:border-zinc-800 pb-6">
+                <button id="folderBtn"
+                    class="bg-blue-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-blue-700 transition-all flex items-center gap-2 shadow-md">
+                    <i class="fas fa-folder-open"></i> Select Folder (Chrome/Edge)
+                </button>
+
+                <button id="uniBtn"
+                    class="bg-emerald-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 shadow-md">
+                    <i class="fas fa-upload"></i> Universal Load (Firefox/Safari)
+                </button>
+                <!-- Input real oculto -->
+                <input type="file" id="universalFolder" webkitdirectory directory multiple class="hidden">
+
+                <div id="selectedPath"
+                    class="text-gray-600 dark:text-zinc-300 font-medium italic text-sm truncate max-w-md bg-gray-100 dark:bg-black px-4 py-2 rounded-lg border border-gray-200 dark:border-zinc-800 hidden">
+                </div>
+            </div>
+
+            <!-- Filtros Rápidos -->
+            <div class="space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-zinc-500">Filtros de
+                    Proyecto</h2>
+                <div class="flex flex-wrap gap-2">
+                    <button class="quick-filter-btn" data-filter="rs">🦀 Solana (Rust)</button>
+                    <button class="quick-filter-btn" data-filter="next">⚛️ Next.js/React</button>
+                    <button class="quick-filter-btn" data-filter="ts">📘 TypeScript</button>
+                    <button class="quick-filter-btn" data-filter="js">💛 JavaScript</button>
+                    <button class="quick-filter-btn" data-filter="flutter">💙 Flutter (Dart)</button>
+                    <button id="clearAllFilters"
+                        class="text-xs text-red-600 dark:text-red-400 hover:underline ml-2 font-bold px-2">Limpiar
+                        todo</button>
+                    <button id="selectAllFilters"
+                        class="text-xs text-blue-600 dark:text-blue-400 hover:underline font-bold px-2 border-l border-gray-300 dark:border-zinc-700">Seleccionar
+                        todo</button>
+                </div>
+            </div>
+
+            <!-- Árbol de Archivos -->
+            <div class="relative">
+                <div class="mb-4">
+                    <input type="text" id="filterInput" placeholder="Buscar archivo o carpeta por nombre..."
+                        class="w-full bg-gray-50 dark:bg-black text-gray-900 dark:text-white border border-gray-300 dark:border-zinc-700 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-solanapurple transition-colors text-sm font-mono placeholder-gray-400 dark:placeholder-zinc-600">
+                </div>
+
+                <!-- Árbol con tamaño máximo controlado (no gigante) -->
+                <div id="fileTree"
+                    class="fileTree custom-scrollbar max-h-[50vh] overflow-y-auto p-4 font-mono text-sm bg-gray-50 dark:bg-black border border-gray-300 dark:border-zinc-700 rounded-xl transition-colors duration-300">
+                    <div class="text-center py-16 text-gray-400 dark:text-zinc-600">
+                        <i class="fas fa-folder-tree text-6xl mb-4 block opacity-40"></i>
+                        Selecciona una carpeta para visualizar la estructura...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opciones y Presets -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                <div
+                    class="bg-gray-50 dark:bg-black border border-gray-300 dark:border-zinc-700 p-5 rounded-xl space-y-4 transition-colors duration-300">
+                    <h3
+                        class="font-bold flex items-center gap-2 text-sm uppercase tracking-wider text-gray-700 dark:text-zinc-400">
+                        <i class="fas fa-sliders-h"></i> Procesamiento
+                    </h3>
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="checkbox" id="removeComments" class="w-4 h-4 accent-solanapurple">
+                        <span
+                            class="text-sm font-bold text-gray-700 dark:text-zinc-300 group-hover:text-solanapurple transition-colors">Eliminar
+                            Comentarios (Ahorra espacio)</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="checkbox" id="minifyOutput" class="w-4 h-4 accent-solanapurple">
+                        <span
+                            class="text-sm font-bold text-gray-700 dark:text-zinc-300 group-hover:text-solanapurple transition-colors">Minificar
+                            Código (Terser/CSSO)</span>
+                    </label>
+                </div>
+
+                <div
+                    class="bg-gray-50 dark:bg-black border border-gray-300 dark:border-zinc-700 p-5 rounded-xl space-y-4 transition-colors duration-300">
+                    <h3
+                        class="font-bold flex items-center gap-2 text-sm uppercase tracking-wider text-gray-700 dark:text-zinc-400">
+                        <i class="fas fa-bookmark"></i> Presets
+                    </h3>
+                    <input type="text" id="presetName" placeholder="Nombre del preset..."
+                        class="w-full bg-white dark:bg-zinc-900 text-gray-900 dark:text-white border border-gray-300 dark:border-zinc-700 rounded-lg p-2 text-sm outline-none focus:border-solanapurple placeholder-gray-400 dark:placeholder-zinc-600 transition-colors">
+                    <div class="flex gap-2">
+                        <button id="savePresetBtn"
+                            class="bg-solanapurple hover:bg-purple-600 text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors shadow-sm">Guardar</button>
+                        <select id="presetSelect"
+                            class="bg-white dark:bg-zinc-900 text-gray-900 dark:text-white border border-gray-300 dark:border-zinc-700 rounded-lg text-xs flex-grow px-2 outline-none focus:border-solanapurple transition-colors">
+                            <option value="">Cargar Preset...</option>
+                        </select>
+                        <button id="deletePresetBtn"
+                            class="bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 px-3 py-1 rounded-lg text-xs transition-colors"><i
+                                class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de Acción Principales -->
+            <div class="flex flex-col md:flex-row gap-4 pt-2">
+                <button id="combineBtn"
+                    class="flex-grow bg-gradient-to-r from-solanapurple to-solanagreen text-black font-black text-lg py-4 px-6 rounded-2xl shadow-xl transition-all hover:scale-[1.02] flex items-center justify-center gap-3">
+                    <i class="fas fa-file-code"></i> COMBINAR ARCHIVOS
+                </button>
+                <button id="downloadMapBtn"
+                    class="md:w-1/3 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm uppercase tracking-wider py-4 px-6 rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 border border-zinc-700">
+                    <i class="fas fa-sitemap text-solanagreen"></i> Descargar Solo Árbol
+                </button>
+            </div>
+        </div>
+
+        <!-- Output Area (Esta es la caja grande de resultados) -->
+        <div id="outputSection" class="hidden mt-8 space-y-4 animate__animated animate__fadeInUp">
+            <div
+                class="flex flex-col md:flex-row justify-between items-center bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-800 p-4 rounded-2xl shadow-lg transition-colors duration-300 gap-4">
+                <h2
+                    class="text-lg font-bold text-emerald-600 dark:text-solanagreen uppercase tracking-widest flex items-center gap-2">
+                    <i class="fas fa-check-circle"></i> Mega-Prompt Generado
+                </h2>
+                <div class="flex gap-2 w-full md:w-auto">
+                    <button id="copyBtn"
+                        class="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl font-bold transition-all text-sm shadow-lg shadow-blue-500/20"><i
+                            class="fas fa-copy mr-2"></i>Copiar</button>
+                    <button id="downloadBtn"
+                        class="flex-1 md:flex-none bg-gray-800 dark:bg-zinc-800 hover:bg-black dark:hover:bg-zinc-700 border border-transparent dark:border-zinc-700 text-white px-5 py-2 rounded-xl font-bold transition-all text-sm shadow-lg shadow-gray-900/20"><i
+                            class="fas fa-download mr-2"></i>.txt</button>
+                </div>
+            </div>
+
+            <!-- Caja grande de texto -->
+            <textarea id="combinedOutput" readonly
+                class="w-full h-[500px] bg-gray-50 dark:bg-[#09090b] border border-gray-300 dark:border-zinc-800 rounded-2xl p-6 font-mono text-sm text-gray-900 dark:text-solanagreen outline-none custom-scrollbar shadow-inner transition-colors duration-300"></textarea>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay"
+        class="fixed inset-0 bg-white/90 dark:bg-black/80 backdrop-blur-sm z-[2000] hidden flex-col items-center justify-center transition-colors duration-300">
+        <i class="fas fa-circle-notch fa-spin text-6xl text-solanapurple mb-6 drop-shadow-lg"></i>
+        <p id="loadingText"
+            class="text-gray-900 dark:text-white font-black text-xl tracking-widest uppercase drop-shadow-md">
+            Procesando...</p>
+    </div>
+
+    <!-- Scripts de Terceros -->
+    <script src="https://unpkg.com/@popperjs/core@2"></script>
+    <script src="https://unpkg.com/tippy.js@6"></script>
+    <script src="https://cdn.jsdelivr.net/npm/terser@5.14.2/dist/bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html-minifier-terser@7.0.0/dist/html-minifier-terser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/csso@5.0.5/dist/csso.min.js"></script>
+
+    <!-- Archivos Lógicos -->
+    <script src="gitignore-engine.js"></script>
+    <script src="text-processor.js"></script>
+    <script src="main-app.js"></script>
+</body>
+
+</html>
